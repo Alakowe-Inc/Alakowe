@@ -263,6 +263,8 @@ export interface CheckoutSessionItemResponse {
   quantity?: number
 }
 
+export type VoucherFundingSource = "seller" | "platform"
+
 export interface SellerGroupResponse {
   sellerEmail?: string | null
   storeName?: string | null
@@ -276,6 +278,7 @@ export interface SellerGroupResponse {
   items?: CheckoutSessionItemResponse[] | null
   subtotal?: number
   deliveryFee?: number
+  voucherDiscountAmount?: number
 }
 
 export interface CheckoutSessionResponse {
@@ -294,6 +297,8 @@ export interface CheckoutSessionResponse {
   voucherCode?: string | null
   voucherDiscountPercent?: number | null
   voucherDiscountAmount?: number
+  voucherSellerEmail?: string | null
+  voucherFundedBy?: VoucherFundingSource | null
   sellerGroups?: SellerGroupResponse[] | null
 }
 
@@ -310,6 +315,11 @@ export interface OrderResponse {
   totalAmount?: number
   orderDate?: string
   sessionId?: string | null
+  voucherCode?: string | null
+  voucherDiscountPercent?: number | null
+  voucherDiscountAmount?: number
+  voucherSellerEmail?: string | null
+  voucherFundedBy?: VoucherFundingSource | null
   sellerGroups?: SellerGroupResponse[] | null
 }
 
@@ -412,6 +422,7 @@ export interface CheckoutStartRequest {
 
 export interface ApplyVoucherRequest {
   voucherCode: string
+  cartItemIds?: number[] | null
 }
 
 export interface ApplyVoucherResponse {
@@ -419,6 +430,9 @@ export interface ApplyVoucherResponse {
   discountPercent?: number
   discountAmount?: number
   amountCap?: number | null
+  eligibleSubtotal?: number
+  sellerEmail?: string | null
+  fundedBy?: VoucherFundingSource | null
   message?: string | null
 }
 
@@ -559,6 +573,11 @@ export interface OrderDto {
   inboundWaybillNumber: string | null
   outboundWaybillNumber: string | null
   statusEvents?: OrderStatusEventResponse[] | null
+  voucherCode?: string | null
+  voucherDiscountPercent?: number | null
+  voucherDiscountAmount?: number
+  voucherSellerEmail?: string | null
+  voucherFundedBy?: VoucherFundingSource | null
 }
 
 /* ───────── Dispute tracking ───────── */
