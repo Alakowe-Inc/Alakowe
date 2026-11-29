@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Minus, Plus, Trash2, ShoppingBag, ArrowLeft } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
@@ -11,6 +12,21 @@ function Cart() {
   const allPickupOnly =
     items.length > 0 && items.every((item) => item.fulfillmentOption === 'Pickup')
   const hasPickupOnly = items.some((item) => item.fulfillmentOption === 'Pickup')
+
+  const sellerGroups = useMemo(() => {
+    const bySeller = new Map<string, { sellerEmail: string; storeName?: string; items: typeof items }>()
+    for (const item of items) {
+      const sellerEmail = item.sellerEmail?.trim() || 'unknown'
+      const group = bySeller.get(sellerEmail) ?? {
+        sellerEmail,
+        storeName: item.storeName,
+        items: [],
+      }
+      group.items.push(item)
+      bySeller.set(sellerEmail, group)
+    }
+    return Array.from(bySeller.values())
+  }, [items])
 
   if (items.length === 0) {
     return (
@@ -102,6 +118,11 @@ function Cart() {
                   </div>
 
                   <p className="text-main/50 text-sm mb-1">by {item.author}</p>
+                  {sellerGroups.length > 1 && (
+                    <p className="text-xs text-main/45 mb-1">
+                      Sold by {item.storeName?.trim() || item.sellerEmail || 'unknown seller'}
+                    </p>
+                  )}
                   {item.fulfillmentOption === 'Pickup' && (
                     <p className="text-xs font-semibold text-secondary mb-1">Pickup only</p>
                   )}
@@ -173,6 +194,12 @@ function Cart() {
                       ? 'Some books are pickup only. Delivery fee is calculated at checkout for delivered items.'
                       : 'Delivery fee calculated at checkout'}
                 </p>
+                {sellerGroups.length > 1 && (
+                  <p className="text-xs text-main/40 mt-2">
+                    Your cart has books from {sellerGroups.length} sellers. A seller voucher only
+                    discounts that seller&apos;s books.
+                  </p>
+                )}
               </div>
 
               <Link

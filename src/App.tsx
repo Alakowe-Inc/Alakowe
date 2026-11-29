@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -63,6 +63,13 @@ const ScrollToTop = () => {
   return null;
 };
 
+// One provider for all checkout steps so voucher state survives navigation.
+const CheckoutLayout = () => (
+  <CheckoutProvider>
+    <Outlet />
+  </CheckoutProvider>
+);
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
       <style>{`
@@ -108,9 +115,11 @@ const App = () => (
                 <Route path="browse" element={<BrowseBooks />} />
                 <Route path="books/:id" element={<BookDetail />} />
                 <Route path="cart" element={<Cart />} />
-                <Route path="checkout" element={<ProtectedRoute><CheckoutProvider><ShippingDetails /></CheckoutProvider></ProtectedRoute>} />
-                <Route path="checkout/summary" element={<ProtectedRoute><CheckoutProvider><CheckoutSummary /></CheckoutProvider></ProtectedRoute>} />
-                <Route path="checkout/processing" element={<ProtectedRoute><CheckoutProvider><PaymentProcessing /></CheckoutProvider></ProtectedRoute>} />
+                <Route path="checkout" element={<ProtectedRoute><CheckoutLayout /></ProtectedRoute>}>
+                  <Route index element={<ShippingDetails />} />
+                  <Route path="summary" element={<CheckoutSummary />} />
+                  <Route path="processing" element={<PaymentProcessing />} />
+                </Route>
                 <Route path="payment/success" element={<PaymentSuccess />} />
                 <Route path="payment/failed" element={<PaymentFailed />} />
                 <Route path="order/:orderId" element={<OrderStatus />} />

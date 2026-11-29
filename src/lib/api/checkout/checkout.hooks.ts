@@ -26,6 +26,11 @@ const mockSession: CheckoutSessionResponse = {
   shippingAddress: null,
   expiresAt: new Date(Date.now() + 3600000).toISOString(),
   isExpired: false,
+  voucherCode: null,
+  voucherDiscountPercent: null,
+  voucherDiscountAmount: 0,
+  voucherSellerEmail: null,
+  voucherFundedBy: "platform",
   sellerGroups: [],
 }
 
