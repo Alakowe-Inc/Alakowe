@@ -4666,6 +4666,55 @@
         }
       }
     },
+    "/api/v1/voucher/validate": {
+      "post": {
+        "tags": [
+          "Voucher"
+        ],
+        "summary": "Validates a voucher against the current cart and previews the discount.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyVoucherRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyVoucherRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyVoucherRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyVoucherResponseApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/LandingPage/landing-page": {
       "get": {
         "tags": [
@@ -6244,6 +6293,94 @@
         },
         "additionalProperties": false
       },
+      "ApplyVoucherRequest": {
+        "type": "object",
+        "properties": {
+          "voucherCode": {
+            "type": "string"
+          },
+          "cartItemIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplyVoucherResponse": {
+        "type": "object",
+        "properties": {
+          "voucherCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amountCap": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "eligibleSubtotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sellerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "fundedBy": {
+            "type": "string",
+            "enum": [
+              "seller",
+              "platform"
+            ],
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplyVoucherResponseApiResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ApplyVoucherResponse"
+          }
+        },
+        "additionalProperties": false
+      },
       "AreaResponse": {
         "type": "object",
         "properties": {
@@ -6802,6 +6939,31 @@
           "isExpired": {
             "type": "boolean"
           },
+          "voucherCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherDiscountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "voucherDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "voucherSellerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherFundedBy": {
+            "type": "string",
+            "enum": [
+              "seller",
+              "platform"
+            ],
+            "nullable": true
+          },
           "sellerGroups": {
             "type": "array",
             "items": {
@@ -6878,6 +7040,10 @@
             "nullable": true
           },
           "deliveryEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherCode": {
             "type": "string",
             "nullable": true
           }
@@ -7753,6 +7919,31 @@
             "type": "integer",
             "format": "int64"
           },
+          "voucherCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherDiscountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "voucherDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "voucherSellerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherFundedBy": {
+            "type": "string",
+            "enum": [
+              "seller",
+              "platform"
+            ],
+            "nullable": true
+          },
           "isSettled": {
             "type": "boolean"
           },
@@ -7892,6 +8083,31 @@
           },
           "sessionId": {
             "type": "string",
+            "nullable": true
+          },
+          "voucherCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherDiscountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "voucherDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "voucherSellerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherFundedBy": {
+            "type": "string",
+            "enum": [
+              "seller",
+              "platform"
+            ],
             "nullable": true
           },
           "items": {
@@ -8362,6 +8578,14 @@
             "type": "string",
             "nullable": true
           },
+          "storeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "storeSlug": {
+            "type": "string",
+            "nullable": true
+          },
           "items": {
             "type": "array",
             "items": {
@@ -8370,6 +8594,14 @@
             "nullable": true
           },
           "subtotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deliveryFee": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "voucherDiscountAmount": {
             "type": "integer",
             "format": "int64"
           }

@@ -4,6 +4,7 @@ import { ArrowLeft, Package, Shield, Clock, MapPin, Phone, ShoppingBag, Truck, H
 import { useCheckout } from '../../../context/CheckoutContext'
 import { usePayCheckout, useCancelCheckout } from '../../../lib/api/checkout/checkout.hooks'
 import { getCheckoutSessionApi } from '../../../lib/api/checkout/checkout.api'
+import { getPaymentSummary, getVoucherBadge } from '../../../lib/checkout/summary'
 import { formatPrice } from '../../../lib/utils'
 import PaystackPop from '@paystack/inline-js'
 
@@ -96,10 +97,8 @@ function CheckoutSummary() {
 
   if (!session) return null
 
-  const deliveryFee = (session.deliveryFee ?? 0) / 100
-  const voucherDiscount = (session.voucherDiscountAmount ?? 0) / 100
-  const subtotal = ((session.totalAmount ?? 0) / 100) - deliveryFee + voucherDiscount
-  const total = (session.totalAmount ?? 0) / 100
+  const { subtotal, deliveryFee, voucherDiscount, total } = getPaymentSummary(session)
+  const voucherBadge = getVoucherBadge(session)
 
   const sellerGroups = session.sellerGroups ?? []
   const fulfillmentTypes = sellerGroups.map(
@@ -291,18 +290,21 @@ function CheckoutSummary() {
               <div className="border-t border-third pt-4 flex flex-col gap-2.5 mb-5">
                 <div className="flex justify-between text-sm">
                   <span className="text-main/55">Subtotal</span>
-                  <span className="font-medium text-main">
-                    {formatPrice(subtotal - voucherDiscount)}
-                  </span>
+                  <span className="font-medium text-main">{formatPrice(subtotal)}</span>
                 </div>
                 {voucherDiscount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-green-600">
-                      Voucher {session.voucherCode ? `(${session.voucherCode})` : ''} discount
-                    </span>
-                    <span className="font-medium text-green-600">
-                      −{formatPrice(voucherDiscount)}
-                    </span>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-600">
+                        Voucher {session.voucherCode ? `(${session.voucherCode})` : ''} discount
+                      </span>
+                      <span className="font-medium text-green-600">
+                        −{formatPrice(voucherDiscount)}
+                      </span>
+                    </div>
+                    {voucherBadge && (
+                      <p className="text-[11px] text-green-700/75 ml-auto">{voucherBadge}</p>
+                    )}
                   </div>
                 )}
                 <div className="flex justify-between text-sm">

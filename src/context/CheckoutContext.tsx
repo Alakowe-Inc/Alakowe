@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useAuth } from './AuthContext'
-import type { CheckoutSessionResponse } from '../lib/api/types'
+import type { CheckoutSessionResponse, VoucherFundingSource } from '../lib/api/types'
 
 type AddressMode = 'saved' | 'new'
 
@@ -9,6 +9,14 @@ interface ContactForm {
   fullName: string
   email: string
   phone: string
+}
+
+export interface CheckoutVoucher {
+  code: string
+  discountAmount: number
+  eligibleSubtotal: number
+  sellerEmail: string | null
+  fundedBy: VoucherFundingSource
 }
 
 interface CheckoutState {
@@ -20,6 +28,7 @@ interface CheckoutState {
   newAddressLine: string
   sessionId: string | null
   sessionData: CheckoutSessionResponse | null
+  voucher: CheckoutVoucher | null
   errorBanner: string | null
 }
 
@@ -31,6 +40,8 @@ interface CheckoutContextValue extends CheckoutState {
   setNewAreaId: (id: number | '') => void
   setNewAddressLine: (line: string) => void
   setSessionData: (sessionId: string, data: CheckoutSessionResponse) => void
+  setVoucher: (voucher: CheckoutVoucher | null) => void
+  clearVoucher: () => void
   setErrorBanner: (msg: string | null) => void
   resetCheckout: () => void
 }
@@ -46,6 +57,7 @@ const initialState: CheckoutState = {
   newAddressLine: '',
   sessionId: null,
   sessionData: null,
+  voucher: null,
   errorBanner: null,
 }
 
@@ -98,6 +110,13 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     []
   )
 
+  const setVoucher = useCallback(
+    (voucher: CheckoutVoucher | null) => setState((prev) => ({ ...prev, voucher })),
+    []
+  )
+
+  const clearVoucher = useCallback(() => setState((prev) => ({ ...prev, voucher: null })), [])
+
   const setErrorBanner = useCallback(
     (msg: string | null) => setState((prev) => ({ ...prev, errorBanner: msg })),
     []
@@ -124,6 +143,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       setNewAreaId,
       setNewAddressLine,
       setSessionData,
+      setVoucher,
+      clearVoucher,
       setErrorBanner,
       resetCheckout,
     }),
@@ -136,6 +157,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       setNewAreaId,
       setNewAddressLine,
       setSessionData,
+      setVoucher,
+      clearVoucher,
       setErrorBanner,
       resetCheckout,
     ]

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, MapPin } from 'lucide-react'
+import { toast } from 'react-toastify'
 import { useCart } from '../../../context/CartContext'
 import { useCheckout } from '../../../context/CheckoutContext'
 import { useStartCheckout } from '../../../lib/api/checkout/checkout.hooks'
@@ -11,7 +12,7 @@ import {
   useShippingAddresses,
 } from '../../../lib/api/shipping-addresses/shipping-addresses.hooks'
 import { useAreasByState, useStates } from '../../../lib/api/location/location.hooks'
-import type { CartItemDisplay } from '../../../lib/api/adapters'
+import { getPublicSellerDisplayName, type CartItemDisplay } from '../../../lib/api/adapters'
 import type { OrderFulfillmentType, SellerFulfillmentChoice, StoreFulfillmentOption } from '../../../lib/api/types'
 import { FormControl, SelectBoxControl, RadioControl, type SelectOption } from '@/components/ui/form-controls'
 import { cn } from '@/lib/utils'
@@ -100,6 +101,23 @@ function defaultTypeForOption(opt: StoreFulfillmentOption): OrderFulfillmentType
   return 'Courier'
 }
 
+function getVoucherSellerLabel(
+  items: CartItemDisplay[],
+  sellerEmail?: string | null
+): string {
+  if (!sellerEmail) return 'all sellers'
+  const normalized = sellerEmail.trim().toLowerCase()
+  const sellerItem = items.find(
+    (item) => item.sellerEmail?.trim().toLowerCase() === normalized
+  )
+  if (!sellerItem) return sellerEmail
+  return getPublicSellerDisplayName({
+    storeName: sellerItem.storeName,
+    sellerName: sellerItem.storeName,
+    createdBy: sellerItem.sellerEmail ?? sellerEmail,
+  })
+}
+
 function ShippingDetails() {
   const { items, removeFromCart } = useCart()
   const checkout = useCheckout()
@@ -128,7 +146,7 @@ function ShippingDetails() {
   const [voucherCode, setVoucherCode] = useState('')
   const [voucherMessage, setVoucherMessage] = useState<string | null>(null)
   const [voucherError, setVoucherError] = useState<string | null>(null)
-  const [voucherDiscountNaira, setVoucherDiscountNaira] = useState(0)
+  const [voucherNotApplicable, setVoucherNotApplicable] = useState(false)
 
   const itemSignature = useMemo(
     () => items.map((i) => `${i.listingId}:${i.quantity}`).sort().join('|'),
@@ -186,6 +204,8 @@ function ShippingDetails() {
   })
 
   const subtotal = items.reduce((sum, item) => sum + item.buyerPrice * item.quantity, 0)
+  const voucherDiscountNaira = Math.round((checkout.voucher?.discountAmount ?? 0) / 100)
+  const estimatedTotal = Math.max(0, subtotal - voucherDiscountNaira)
 
   useEffect(() => {
     let cancelled = false
@@ -330,21 +350,57 @@ function ShippingDetails() {
     if (!code) {
       setVoucherError('Enter a voucher code.')
       setVoucherMessage(null)
-      setVoucherDiscountNaira(0)
+      checkout.clearVoucher()
       return
     }
     setVoucherError(null)
     setVoucherMessage(null)
+    setVoucherNotApplicable(false)
+
     try {
       const result = await validateVoucher.mutateAsync({
         voucherCode: code,
-        cartSubtotal: Math.round(subtotal * 100),
+        cartItemIds: items.map((item) => item.id),
       })
-      setVoucherDiscountNaira(Math.round((result?.discountAmount ?? 0) / 100))
-      setVoucherMessage(result?.message ?? 'Voucher applied.')
-    } catch {
-      setVoucherError('Invalid or expired voucher code.')
-      setVoucherDiscountNaira(0)
+
+      const sellerEmail = result?.sellerEmail ?? null
+      const eligibleSubtotal = result?.eligibleSubtotal ?? 0
+      const discountAmount = result?.discountAmount ?? 0
+      const sellerLabel = getVoucherSellerLabel(items, sellerEmail)
+
+      if (sellerEmail && eligibleSubtotal <= 0) {
+        setVoucherError(`This voucher only applies to items from ${sellerLabel}.`)
+        setVoucherNotApplicable(true)
+        checkout.clearVoucher()
+        return
+      }
+
+      checkout.setVoucher({
+        code: result?.voucherCode ?? code,
+        discountAmount,
+        eligibleSubtotal,
+        sellerEmail,
+        fundedBy: result?.fundedBy ?? 'platform',
+      })
+
+      const scope = sellerEmail ? `items from ${sellerLabel}` : 'your cart'
+      const percentLabel = result?.discountPercent ? `${result.discountPercent}% off ` : ''
+      const savings = `₦${Math.round(discountAmount / 100).toLocaleString()}`
+      const eligible = `₦${Math.round(eligibleSubtotal / 100).toLocaleString()}`
+      setVoucherMessage(
+        `${percentLabel}${scope} — you save ${savings} on ${eligible} of eligible items.`
+      )
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : 'Invalid or expired voucher code.'
+      toast.error(message)
+      setVoucherError(message)
+      checkout.clearVoucher()
+      if (/no eligible|only applies|does not apply|not applicable/i.test(message)) {
+        setVoucherNotApplicable(true)
+      }
     }
   }
 
@@ -797,13 +853,16 @@ function ShippingDetails() {
                       onChange={(e) => {
                         setVoucherCode(e.target.value.toUpperCase())
                         setVoucherError(null)
+                        setVoucherMessage(null)
+                        setVoucherNotApplicable(false)
+                        checkout.clearVoucher()
                       }}
                       style={inputClass(false)}
                     />
                     <button
                       type="button"
                       onClick={handleApplyVoucher}
-                      disabled={validateVoucher.isPending}
+                      disabled={validateVoucher.isPending || voucherNotApplicable}
                       className="shrink-0 rounded-xl bg-main px-4 text-sm font-semibold text-white hover:bg-main/90 transition-colors disabled:opacity-60"
                     >
                       {validateVoucher.isPending ? 'Checking…' : 'Apply'}
@@ -833,7 +892,7 @@ function ShippingDetails() {
                 )}
                 <div className="flex justify-between text-base font-bold mt-1">
                   <span className="text-main">Estimated Total</span>
-                  <span className="text-main">₦{(subtotal - voucherDiscountNaira).toLocaleString()}</span>
+                  <span className="text-main">₦{estimatedTotal.toLocaleString()}</span>
                 </div>
               </div>
 
