@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ArrowUpRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   BookOpen,
   BookPlus,
   BellRing,
+  Tag,
   Wallet,
   Shield,
   Truck,
@@ -108,6 +110,66 @@ function PromoInsert({ promo }: { promo: typeof promoInserts[0] }) {
         <span>{promo.buttonLabel}</span>
         <span className="text-sm">&rarr;</span>
       </Link>
+    </div>
+  )
+}
+
+/* ── Discount Sale CTA ──────────────────────────────────────────── */
+const THRIFT_N_READ_SALE_URL = 'https://www.alakoweshop.com/store/thrift-read-s-store'
+
+function DiscountSaleCTA() {
+  return (
+    <div className="relative mb-10 overflow-hidden rounded-2xl bg-main text-white shadow-[0_18px_40px_-24px_rgba(23,33,49,0.7)]">
+      {/* Soft brand glows */}
+      <div aria-hidden className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-secondary/25 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#c3c6ff]/10 blur-3xl" />
+
+      {/* Oversized percent watermark */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-14 right-2 select-none font-heading text-[170px] font-extrabold leading-none text-white/[0.04] sm:right-8"
+      >
+        %
+      </span>
+
+      <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="min-w-0 max-w-2xl">
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#3d2c00]">
+              <Tag size={11} strokeWidth={2.5} />
+              Discount Sale
+            </span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              Thrift-n-Read&rsquo;s Store
+            </span>
+          </div>
+
+          <h2 className="font-heading text-xl font-bold leading-snug sm:text-2xl md:text-[1.75rem]">
+            Up to 25% discount waiting for you at this store.
+          </h2>
+          <p className="mt-2 max-w-xl text-xs leading-relaxed text-white/65 sm:text-sm">
+            Coupon Code: DEC010. 25% discount applies at checkout.
+          </p>
+        </div>
+
+        <div className="shrink-0 self-start md:self-center">
+          <a
+            href={THRIFT_N_READ_SALE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex items-center justify-center gap-2 rounded-xl bg-amber-300 px-6 py-3 text-sm font-bold text-[#3d2c00] transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-2 focus-visible:ring-offset-main"
+          >
+            Shop the Sale
+            <ArrowUpRight
+              size={16}
+              className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            />
+          </a>
+          <p className="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.12em] text-white/40 md:text-right">
+            While stocks last
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
@@ -356,6 +418,9 @@ function Home() {
               The Store
             </p>
           </div> */}
+
+          {/* Discount sale CTA — Thrift-n-Read's Store */}
+          <DiscountSaleCTA />
 
           {/* Dynamic sections from API */}
           {sectionsLoading && (
